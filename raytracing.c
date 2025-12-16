@@ -135,7 +135,7 @@ void OrbitCircles(circle_t const * circle_source, circle_t * circles, int circle
     double center_y = circle_source->center_y;
     double orbit_radius;
     double theta;
-    double step = (M_PI/360)/2;
+    double step = (M_PI/180);
     
 
     for(int c = 0; c < circle_nums; c++){
@@ -172,56 +172,70 @@ int main() {
     add_orbiting_circle(&circle_source, circles, 2, ORBIT*3, 5, 30, WHITE_COLOR);
     add_orbiting_circle(&circle_source, circles, 3, ORBIT*4, 1, 40, WHITE_COLOR);
 
-    ray_t * rays1 = (ray_t *)calloc(MAX_RAYS,sizeof(ray_t));
-    if (!rays1){return 0;}
-    GenerateRays(&circle_source, rays1);
+    ray_t rays[MAX_RAYS];
+    GenerateRays(&circle_source, rays);
 
     SDL_Event event;
     int simulation_on = 1;
     int toggle_circle_source_movement = 0;
+    int toggle_circles_orbit = 0;
+    Uint32 last_ticks = SDL_GetTicks();
     while(simulation_on){
-        
         while(SDL_PollEvent(&event)){
             switch(event.type){
                 case SDL_QUIT:
                     simulation_on = 0;
                 case SDL_MOUSEBUTTONDOWN:
                     toggle_circle_source_movement ^= 1;
+                    if(toggle_circle_source_movement){
+                        toggle_circle_source_movement == 0;
+                    }
                 case SDL_MOUSEMOTION:
                     if(toggle_circle_source_movement){
                         circle_source.center_x = event.button.x;
                         circle_source.center_y = event.button.y;
                         ClearSurface(psurface);
-                        GenerateRays(&circle_source, rays1);
+                        GenerateRays(&circle_source, rays);
                         FillCircle(psurface, &circle_source);
-                        FillRays(psurface, rays1, circles, 4);
+                        FillRays(psurface, rays, circles, 4);
                     }
                 case SDL_KEYDOWN:
-                    if(event.key.keysym.scancode == SDL_SCANCODE_SPACE && event.key.repeat == 1){ 
-                        ClearSurface(psurface);
-                        OrbitCircles(&circle_source, circles, 4);
-                        FillCircle(psurface, &circles[0]);
-                        FillCircle(psurface, &circles[1]);
-                        FillCircle(psurface, &circles[2]);
-                        FillCircle(psurface, &circles[3]);
-                        FillRays(psurface, rays1, circles, 4);
+                    if(event.key.keysym.scancode == SDL_SCANCODE_SPACE && event.key.repeat == 0){ 
                         
+                        toggle_circles_orbit ^= 1;
+                        if(toggle_circles_orbit){
+                            toggle_circle_source_movement == 0;
+                        }
                     }
-                    
             }
         }
         FillCircle(psurface, &circle_source);
-        FillRays(psurface, rays1, circles, 4);
 
-        FillCircle(psurface, &circles[0]);
-        FillCircle(psurface, &circles[1]);
-        FillCircle(psurface, &circles[2]);
-        FillCircle(psurface, &circles[3]);
+        if(toggle_circles_orbit) {
+            Uint32 now_ticks = SDL_GetTicks();
+            Uint32 delta_ticks = now_ticks - last_ticks;
+            last_ticks = now_ticks;
+            if(delta_ticks > 1000){
+                ClearSurface(psurface);
+                OrbitCircles(&circle_source, circles, 4);
+                FillCircle(psurface, &circles[0]);
+                FillCircle(psurface, &circles[1]);
+                FillCircle(psurface, &circles[2]);
+                FillCircle(psurface, &circles[3]);
+                FillRays(psurface, rays, circles, 4);
+                SDL_UpdateWindowSurface(pwindow);
+            }
+        
+        }
+        else {         
+            FillRays(psurface, rays, circles, 4);
 
-        SDL_UpdateWindowSurface(pwindow);
-
+            FillCircle(psurface, &circles[0]);
+            FillCircle(psurface, &circles[1]);
+            FillCircle(psurface, &circles[2]);
+            FillCircle(psurface, &circles[3]);
+            SDL_UpdateWindowSurface(pwindow);
+        }
     }
-
-    free(rays1);
     return 0;
 }

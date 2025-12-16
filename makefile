@@ -1,4 +1,7 @@
 build:
-	gcc -o raytracing  raytracing.c `sdl2-config --cflags --libs` -lm -g
+	gcc -o $(exe)  $(exe).c `sdl2-config --cflags --libs` -lm -g
 run:
-	./raytracing
+	./$(exe)
+
+br:
+	gcc -o $(exe)  $(exe).c `sdl2-config --cflags --libs` -lm -g && ./$(exe)
